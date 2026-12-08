@@ -1,0 +1,39 @@
+services:
+  mysqldb:
+    image: mysql:8.0
+    container_name: mysqldb
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: devops_db
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - devops-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      retries: 10
+
+  springapp:
+    build: .
+    image: insafbenothmen/devops-app:1.0.0
+    container_name: springapp
+    depends_on:
+      mysqldb:
+        condition: service_healthy
+    ports:
+      - "8089:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysqldb:3306/devops_db?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    networks:
+      - devops-net
+    restart: unless-stopped
+
+networks:
+  devops-net:
+
+volumes:
+  mysql-data:
